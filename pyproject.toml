@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drivelab"
+version = "0.1.0"
+description = "Modular Gymnasium environment for autonomous vehicle research"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "numpy>=1.24",
+    "numba>=0.59",
+    "scipy>=1.11",
+    "gymnasium>=0.29",
+    "pettingzoo>=1.24",
+    "imageio>=2.31",
+    "pyyaml>=6.0",
+    "rerun-sdk>=0.16",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.4",
+]
+mujoco = ["mujoco>=3.0"]
+jax = ["diffrax>=0.4", "jax>=0.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ---------------------------------------------------------------------------
+# Ruff — linter + formatter
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes (unused imports, undefined names, …)
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "N",    # pep8-naming
+    "RUF",  # ruff-specific rules
+]
+ignore = [
+    "B008",   # function-call-in-default-argument — intentional in factory defaults
+    "N802",   # function-name-should-be-lowercase — allow _VX_MIN etc. physics constants
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "SLF001",  # private-member-access — expected in unit tests
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts  = "--tb=short -v"

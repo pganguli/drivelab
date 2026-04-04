@@ -1,0 +1,16 @@
+# F1Tenth 1:10-scale RC car parameters
+# Source: validated against F1Tenth hardware (Traxxas Slash platform)
+m:            3.47       # kg, total mass
+iz:           0.04475    # kg·m², yaw moment of inertia
+h_cg:         0.074      # m, CG height above ground
+lf:           0.15875    # m, CG to front axle
+lr:           0.17145    # m, CG to rear axle
+b:            1.0        # Pacejka stiffness factor
+c:            1.6        # Pacejka shape factor
+d:            1.0        # Pacejka peak friction coefficient (μ)
+max_steer:    0.4189     # rad, ~24 degrees
+max_accel:    9.51       # m/s²
+max_decel:    8.26       # m/s²
+wheel_radius: 0.049      # m
+drag_coeff:   0.0        # N/(m/s)²
+dt_steer:     0.1        # s, steering time constant

@@ -1,0 +1,47 @@
+# F1Tenth time-trial environment configuration
+# Load with: build_env_from_config("configs/f1tenth_time_trial.yaml")
+platform:    f1tenth
+map:         ../maps/Spa/Spa_map.yaml
+render_mode: null
+
+plant:
+  type:    dynamic_bicycle_pacejka
+  params:  f1tenth
+  integrator:
+    type:   scipy
+    method: RK45
+    rtol:   1.0e-6
+    atol:   1.0e-8
+
+sensors:
+  - type:      lidar
+    num_beams: 1080
+    fov:       4.7
+    max_range: 30.0
+    noise:     []          # empty = perfect observations
+
+  - type:      imu
+    noise:
+      - {type: bias_drift, key: accel, rate: 0.0001}
+      - {type: bias_drift, key: gyro,  rate: 1.0e-5}
+      - {type: gaussian,   key: accel, std:  0.002}
+      - {type: gaussian,   key: gyro,  std:  0.0003}
+
+waypoints:  ../maps/Spa/Spa_centerline.tsv
+waypoint_columns: [x, y]
+
+reward:
+  type: composite
+  components:
+    - {type: progress,          scale: 1.0}
+    - {type: cross_track_error, scale: 0.5}
+    - {type: clearance,         scale: 0.2, min_clearance: 0.3}
+    - {type: collision_penalty, scale: 5.0}
+
+collision:
+  type:       edt_sat
+  car_length: 0.58   # m
+  car_width:  0.31   # m
+
+dt:        0.01
+max_steps: 3000

@@ -1,0 +1,15 @@
+# Generic mid-size sedan parameters
+m:            1500.0     # kg
+iz:           2200.0     # kg·m²
+h_cg:         0.55       # m
+lf:           1.15       # m
+lr:           1.38       # m
+b:            10.0       # Pacejka stiffness factor
+c:            1.9        # Pacejka shape factor
+d:            0.9        # Pacejka peak friction coefficient
+max_steer:    0.5236     # rad, 30 degrees
+max_accel:    5.0        # m/s²
+max_decel:    8.0        # m/s²
+wheel_radius: 0.315      # m
+drag_coeff:   0.3        # N/(m/s)²
+dt_steer:     0.2        # s
