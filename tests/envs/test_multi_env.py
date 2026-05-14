@@ -11,10 +11,10 @@ from drivelab.envs.multi_env import MultiAgentEnv
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(name="multi_env")
-def fixture_multi_env(loaded_map, f1tenth_params):
+def fixture_multi_env(loaded_map):
     """Return a 2-agent MultiAgentEnv backed by the minimal test map."""
     from drivelab.collision.edt_sat import EDTSATCollisionDetector
-    from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
+    from drivelab.plant.single_track_drift import SingleTrackDriftPlant
     from drivelab.rendering.null_renderer import NullRenderer
     from drivelab.reward.progress import ProgressReward
     from drivelab.sensors.base import SensorSuite
@@ -22,7 +22,7 @@ def fixture_multi_env(loaded_map, f1tenth_params):
 
     return MultiAgentEnv(
         n_agents=2,
-        plant_factory=lambda: DynamicBicyclePacejka(params=f1tenth_params),
+        plant_factory=lambda: SingleTrackDriftPlant(vehicle_id=2),
         sensors_factory=lambda: SensorSuite([LidarSensor(num_beams=5, max_range=5.0)]),
         world_map=loaded_map,
         reward_factory=lambda: ProgressReward(scale=1.0),
@@ -34,10 +34,10 @@ def fixture_multi_env(loaded_map, f1tenth_params):
 
 
 @pytest.fixture(name="multi_env_human")
-def fixture_multi_env_human(loaded_map, f1tenth_params):
+def fixture_multi_env_human(loaded_map):
     """Return a 1-agent MultiAgentEnv with render_mode='human' and NullRenderer."""
     from drivelab.collision.edt_sat import EDTSATCollisionDetector
-    from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
+    from drivelab.plant.single_track_drift import SingleTrackDriftPlant
     from drivelab.rendering.null_renderer import NullRenderer
     from drivelab.reward.progress import ProgressReward
     from drivelab.sensors.base import SensorSuite
@@ -45,7 +45,7 @@ def fixture_multi_env_human(loaded_map, f1tenth_params):
 
     return MultiAgentEnv(
         n_agents=1,
-        plant_factory=lambda: DynamicBicyclePacejka(params=f1tenth_params),
+        plant_factory=lambda: SingleTrackDriftPlant(vehicle_id=2),
         sensors_factory=lambda: SensorSuite([LidarSensor(num_beams=5, max_range=5.0)]),
         world_map=loaded_map,
         reward_factory=lambda: ProgressReward(scale=1.0),
@@ -64,10 +64,10 @@ def fixture_multi_env_human(loaded_map, f1tenth_params):
 class TestMultiAgentEnvInit:
     """Tests for MultiAgentEnv.__init__ argument validation."""
 
-    def test_zero_agents_raises(self, loaded_map, f1tenth_params):
+    def test_zero_agents_raises(self, loaded_map):
         """n_agents < 1 must raise ValueError."""
         from drivelab.collision.edt_sat import EDTSATCollisionDetector
-        from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
+        from drivelab.plant.single_track_drift import SingleTrackDriftPlant
         from drivelab.reward.progress import ProgressReward
         from drivelab.sensors.base import SensorSuite
         from drivelab.sensors.lidar import LidarSensor
@@ -75,17 +75,17 @@ class TestMultiAgentEnvInit:
         with pytest.raises(ValueError, match="n_agents"):
             MultiAgentEnv(
                 n_agents=0,
-                plant_factory=lambda: DynamicBicyclePacejka(params=f1tenth_params),
+                plant_factory=lambda: SingleTrackDriftPlant(vehicle_id=2),
                 sensors_factory=lambda: SensorSuite([LidarSensor(num_beams=5)]),
                 world_map=loaded_map,
                 reward_factory=lambda: ProgressReward(),
                 collision=EDTSATCollisionDetector(half_l=0.1, half_w=0.05),
             )
 
-    def test_nonpositive_half_l_raises(self, loaded_map, f1tenth_params):
+    def test_nonpositive_half_l_raises(self, loaded_map):
         """half_l <= 0 must raise ValueError."""
         from drivelab.collision.edt_sat import EDTSATCollisionDetector
-        from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
+        from drivelab.plant.single_track_drift import SingleTrackDriftPlant
         from drivelab.reward.progress import ProgressReward
         from drivelab.sensors.base import SensorSuite
         from drivelab.sensors.lidar import LidarSensor
@@ -93,7 +93,7 @@ class TestMultiAgentEnvInit:
         with pytest.raises(ValueError, match="positive"):
             MultiAgentEnv(
                 n_agents=1,
-                plant_factory=lambda: DynamicBicyclePacejka(params=f1tenth_params),
+                plant_factory=lambda: SingleTrackDriftPlant(vehicle_id=2),
                 sensors_factory=lambda: SensorSuite([LidarSensor(num_beams=5)]),
                 world_map=loaded_map,
                 reward_factory=lambda: ProgressReward(),
@@ -101,10 +101,10 @@ class TestMultiAgentEnvInit:
                 half_l=0.0,
             )
 
-    def test_nonpositive_dt_raises(self, loaded_map, f1tenth_params):
+    def test_nonpositive_dt_raises(self, loaded_map):
         """dt <= 0 must raise ValueError."""
         from drivelab.collision.edt_sat import EDTSATCollisionDetector
-        from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
+        from drivelab.plant.single_track_drift import SingleTrackDriftPlant
         from drivelab.reward.progress import ProgressReward
         from drivelab.sensors.base import SensorSuite
         from drivelab.sensors.lidar import LidarSensor
@@ -112,7 +112,7 @@ class TestMultiAgentEnvInit:
         with pytest.raises(ValueError, match="dt"):
             MultiAgentEnv(
                 n_agents=1,
-                plant_factory=lambda: DynamicBicyclePacejka(params=f1tenth_params),
+                plant_factory=lambda: SingleTrackDriftPlant(vehicle_id=2),
                 sensors_factory=lambda: SensorSuite([LidarSensor(num_beams=5)]),
                 world_map=loaded_map,
                 reward_factory=lambda: ProgressReward(),

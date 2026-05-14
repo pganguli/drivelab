@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from drivelab.types import AgentState, VehicleParams, WaypointInfo, Waypoints
+from drivelab.types import AgentState, WaypointInfo, Waypoints
 
 
 class TestAgentState:
@@ -58,95 +58,6 @@ class TestAgentState:
                            steer_angle=0)
         with pytest.raises(AttributeError):
             state.x = 1.0  # type: ignore[misc]
-
-
-class TestVehicleParams:
-    """Tests for VehicleParams dataclass."""
-
-    def test_wheelbase_property(self, f1tenth_params):
-        """wheelbase must equal lf + lr."""
-        p = f1tenth_params
-        assert p.wheelbase == pytest.approx(p.lf + p.lr)
-
-    def test_negative_mass_raises(self, f1tenth_params):
-        """Negative mass must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["m"] = -1.0
-        with pytest.raises(ValueError, match="Mass must be positive"):
-            VehicleParams(**d)
-
-    def test_zero_axle_distance_raises(self, f1tenth_params):
-        """Zero lf must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["lf"] = 0.0
-        with pytest.raises(ValueError, match="Axle distances"):
-            VehicleParams(**d)
-
-    def test_negative_drag_coeff_raises(self, f1tenth_params):
-        """Negative drag_coeff must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["drag_coeff"] = -0.1
-        with pytest.raises(ValueError, match="drag_coeff"):
-            VehicleParams(**d)
-
-    def test_nonpositive_iz_raises(self, f1tenth_params):
-        """Non-positive yaw inertia must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["iz"] = 0.0
-        with pytest.raises(ValueError, match="iz"):
-            VehicleParams(**d)
-
-    def test_negative_h_cg_raises(self, f1tenth_params):
-        """Negative CG height must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["h_cg"] = -0.01
-        with pytest.raises(ValueError, match="CG height"):
-            VehicleParams(**d)
-
-    def test_nonpositive_max_steer_raises(self, f1tenth_params):
-        """Non-positive max_steer must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["max_steer"] = 0.0
-        with pytest.raises(ValueError, match="max_steer"):
-            VehicleParams(**d)
-
-    def test_nonpositive_max_accel_raises(self, f1tenth_params):
-        """Non-positive max_accel must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["max_accel"] = 0.0
-        with pytest.raises(ValueError, match="max_accel"):
-            VehicleParams(**d)
-
-    def test_nonpositive_max_decel_raises(self, f1tenth_params):
-        """Non-positive max_decel must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["max_decel"] = 0.0
-        with pytest.raises(ValueError, match="max_decel"):
-            VehicleParams(**d)
-
-    def test_nonpositive_wheel_radius_raises(self, f1tenth_params):
-        """Non-positive wheel_radius must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["wheel_radius"] = 0.0
-        with pytest.raises(ValueError, match="wheel_radius"):
-            VehicleParams(**d)
-
-    def test_negative_dt_steer_raises(self, f1tenth_params):
-        """Negative dt_steer must raise ValueError."""
-        import dataclasses
-        d = dataclasses.asdict(f1tenth_params)
-        d["dt_steer"] = -0.01
-        with pytest.raises(ValueError, match="dt_steer"):
-            VehicleParams(**d)
 
 
 class TestWaypoints:

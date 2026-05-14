@@ -1,17 +1,13 @@
-# F1Tenth time-trial environment configuration
-# Load with: build_env_from_config("configs/f1tenth_time_trial.yaml")
-platform:    f1tenth
+# Time-trial environment — CommonRoad single-track drift model, BMW 320i (vehicle_id=2)
+# Load with: build_env_from_config("configs/time_trial.yaml")
 map:         ../maps/Spa/Spa_map.yaml
 render_mode: null
 
 plant:
-  type:    dynamic_bicycle_pacejka
-  params:  f1tenth
-  integrator:
-    type:   scipy
-    method: RK45
-    rtol:   1.0e-6
-    atol:   1.0e-8
+  type:       single_track_drift
+  vehicle_id: 2          # 1=Ford Escort  2=BMW 320i  3=VW Vanagon
+  rtol:       1.0e-6
+  atol:       1.0e-8
 
 sensors:
   - type:      lidar
@@ -35,13 +31,14 @@ reward:
   components:
     - {type: progress,          scale: 1.0}
     - {type: cross_track_error, scale: 0.5}
-    - {type: clearance,         scale: 0.2, min_clearance: 0.3}
+    - {type: clearance,         scale: 0.2, min_clearance: 0.5}
     - {type: collision_penalty, scale: 5.0}
 
+# BMW 320i dimensions: l=4.298 m, w=1.674 m
 collision:
   type:       edt_sat
-  car_length: 0.58   # m
-  car_width:  0.31   # m
+  car_length: 4.298
+  car_width:  1.674
 
 dt:        0.01
 max_steps: 3000

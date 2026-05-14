@@ -2,6 +2,10 @@
 
 Every plant, sensor, reward, collision detector, and renderer uses exactly
 these types.  There is no component-specific branching on state layout.
+
+Vehicle physics parameters live entirely inside CommonRoad
+(``vehiclemodels.parameters_vehicle{1,2,3}``); drivelab does not define its
+own vehicle parameter type.
 """
 
 from dataclasses import dataclass
@@ -119,78 +123,6 @@ class AgentState:
             omega_f=float(arr[7]),
             omega_r=float(arr[8]),
         )
-
-
-@dataclass
-class VehicleParams:
-    """Physical parameters for a vehicle platform.
-
-    All plants and tire models read parameters exclusively from this dataclass.
-    Parameters are loaded from a YAML file via :func:`drivelab.utils.config.load_vehicle_params`
-    and must never be hardcoded in plant logic.
-    """
-
-    # --- Inertia ----------------------------------------------------------
-    m: float  # kg, total mass
-    iz: float  # kg·m², yaw moment of inertia
-    h_cg: float  # m, height of centre of gravity above ground
-
-    # --- Geometry ---------------------------------------------------------
-    lf: float  # m, distance from CG to front axle
-    lr: float  # m, distance from CG to rear axle
-
-    # --- Pacejka Magic Formula (simplified: same B, C, D for both axles) --
-    b: float  # stiffness factor
-    c: float  # shape factor
-    d: float  # peak friction coefficient (= μ)
-
-    # --- Actuator limits --------------------------------------------------
-    max_steer: float  # rad, maximum steering angle (symmetric)
-    max_accel: float  # m/s², maximum longitudinal acceleration
-    max_decel: float  # m/s², maximum braking deceleration (positive value)
-
-    # --- Wheel ------------------------------------------------------------
-    wheel_radius: float  # m
-
-    # --- Aerodynamics (0.0 unless explicitly needed) --------
-    drag_coeff: float = 0.0  # N/(m/s)²
-
-    # --- Steering actuator dynamics ---------------------------------------
-    dt_steer: float = 0.1  # s, first-order steering time constant (0 = instantaneous)
-
-    def __post_init__(self) -> None:
-        """Validate parameter values after construction.
-
-        Raises:
-            ValueError: If any parameter has an invalid value.
-        """
-        if self.m <= 0:
-            raise ValueError(f"Mass must be positive, got {self.m}")
-        if self.iz <= 0:
-            raise ValueError(f"Yaw inertia (iz) must be positive, got {self.iz}")
-        if self.h_cg < 0:
-            raise ValueError(f"CG height must be non-negative, got {self.h_cg}")
-        if self.lf <= 0 or self.lr <= 0:
-            raise ValueError(
-                f"Axle distances lf and lr must be positive, got lf={self.lf}, lr={self.lr}"
-            )
-        if self.max_steer <= 0:
-            raise ValueError(f"max_steer must be positive, got {self.max_steer}")
-        if self.max_accel <= 0:
-            raise ValueError(f"max_accel must be positive, got {self.max_accel}")
-        if self.max_decel <= 0:
-            raise ValueError(f"max_decel must be positive, got {self.max_decel}")
-        if self.wheel_radius <= 0:
-            raise ValueError(f"wheel_radius must be positive, got {self.wheel_radius}")
-        if self.drag_coeff < 0:
-            raise ValueError(f"drag_coeff must be non-negative, got {self.drag_coeff}")
-        if self.dt_steer < 0:
-            raise ValueError(f"dt_steer must be non-negative, got {self.dt_steer}")
-
-    @property
-    def wheelbase(self) -> float:
-        """Return the wheelbase L = lf + lr (m)."""
-        return self.lf + self.lr
 
 
 @dataclass

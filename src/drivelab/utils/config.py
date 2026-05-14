@@ -1,101 +1,16 @@
 """YAML configuration loader and environment factory.
 
-Loads vehicle parameters and full environment configurations from YAML files.
 :func:`build_env_from_config` is the high-level entry point that constructs a
 complete :class:`~drivelab.envs.base_env.ModularEnv` from a single YAML file.
+
+Vehicle physics parameters are owned by CommonRoad
+(``vehiclemodels.parameters_vehicle{1,2,3}``); drivelab does not define its
+own parameter files.
 """
 
 import os
 
 import yaml
-
-from drivelab.types import VehicleParams
-
-# Path to bundled vehicle-parameter YAML files
-_PARAMS_DIR = os.path.join(os.path.dirname(__file__), "..", "plant", "vehicle_params")
-
-
-def load_vehicle_params(source: str) -> VehicleParams:
-    """Load a :class:`~drivelab.types.VehicleParams` from a YAML file.
-
-    ``source`` can be:
-
-    * An absolute or relative file path ending in ``.yaml``.
-    * A short name like ``"f1tenth"`` — resolved to the bundled YAML at
-      ``plant/vehicle_params/f1tenth.yaml``.
-
-    Args:
-        source: File path or short name.
-
-    Returns:
-        Populated :class:`~drivelab.types.VehicleParams` instance.
-
-    Raises:
-        FileNotFoundError: If the YAML file cannot be found.
-        ValueError:        If required keys are missing.
-    """
-    path = _resolve_params_path(source)
-    with open(path, encoding="utf-8") as fh:
-        raw = yaml.safe_load(fh)
-
-    required = {
-        "m",
-        "iz",
-        "h_cg",
-        "lf",
-        "lr",
-        "b",
-        "c",
-        "d",
-        "max_steer",
-        "max_accel",
-        "max_decel",
-        "wheel_radius",
-    }
-    missing = required - set(raw.keys())
-    if missing:
-        raise ValueError(
-            f"Vehicle params YAML '{path}' is missing required keys: {sorted(missing)}"
-        )
-
-    return VehicleParams(
-        m=float(raw["m"]),
-        iz=float(raw["iz"]),
-        h_cg=float(raw["h_cg"]),
-        lf=float(raw["lf"]),
-        lr=float(raw["lr"]),
-        b=float(raw["b"]),
-        c=float(raw["c"]),
-        d=float(raw["d"]),
-        max_steer=float(raw["max_steer"]),
-        max_accel=float(raw["max_accel"]),
-        max_decel=float(raw["max_decel"]),
-        wheel_radius=float(raw["wheel_radius"]),
-        drag_coeff=float(raw.get("drag_coeff", 0.0)),
-        dt_steer=float(raw.get("dt_steer", 0.1)),
-    )
-
-
-def _resolve_params_path(source: str) -> str:
-    """Resolve a vehicle-params source string to an absolute file path.
-
-    Args:
-        source: File path or short name (e.g. ``"f1tenth"``).
-
-    Returns:
-        Absolute path to the YAML file.
-
-    Raises:
-        FileNotFoundError: If neither the direct path nor the bundled path exists.
-    """
-    if os.path.isfile(source):
-        return source
-    bundled = os.path.normpath(os.path.join(_PARAMS_DIR, f"{source}.yaml"))
-    if os.path.isfile(bundled):
-        return bundled
-    raise FileNotFoundError(
-        f"Vehicle params not found for '{source}'. Checked: '{source}' and '{bundled}'."
-    )
 
 
 def load_yaml(path: str) -> dict:
@@ -120,45 +35,12 @@ def load_yaml(path: str) -> dict:
     return data
 
 
-def build_integrator(cfg: dict):
-    """Construct an integrator from a config sub-dict.
-
-    Args:
-        cfg: Dict with at least ``{"type": "..."}`` and optional keyword args.
-
-    Returns:
-        A :class:`~drivelab.plant.integrator.BaseIntegrator` instance.
-
-    Raises:
-        ValueError: If the integrator type is unknown.
-    """
-    from drivelab.plant.integrator import (
-        RK4Integrator,
-        SciPyIntegrator,
-        SubstepEulerIntegrator,
-    )
-
-    itype = cfg.get("type", "scipy").lower()
-    if itype == "scipy":
-        return SciPyIntegrator(
-            method=cfg.get("method", "RK45"),
-            rtol=float(cfg.get("rtol", 1e-6)),
-            atol=float(cfg.get("atol", 1e-8)),
-        )
-    if itype == "rk4":
-        return RK4Integrator()
-    if itype == "substep_euler":
-        return SubstepEulerIntegrator(substeps=int(cfg.get("substeps", 10)))
-    raise ValueError(
-        f"Unknown integrator type '{itype}'. Valid choices: 'scipy', 'rk4', 'substep_euler'."
-    )
-
-
 def build_plant(cfg: dict):
     """Construct a plant from a config sub-dict.
 
     Args:
-        cfg: Dict with ``{"type": "...", "params": "...", "integrator": {...}}``.
+        cfg: Dict with ``{"type": "single_track_drift", "vehicle_id": <1|2|3>}``.
+             ``vehicle_id`` defaults to 2 (BMW 320i).
 
     Returns:
         A :class:`~drivelab.plant.base.BasePlant` instance.
@@ -166,16 +48,17 @@ def build_plant(cfg: dict):
     Raises:
         ValueError: If the plant type is unknown.
     """
-    from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
+    from drivelab.plant.single_track_drift import SingleTrackDriftPlant
 
-    ptype = cfg.get("type", "dynamic_bicycle_pacejka").lower()
-    params = load_vehicle_params(cfg.get("params", "f1tenth"))
-
-    if ptype != "dynamic_bicycle_pacejka":
+    ptype = cfg.get("type", "single_track_drift").lower()
+    if ptype != "single_track_drift":
         raise ValueError(
-            f"Unknown plant type '{ptype}'. Valid choices: ['dynamic_bicycle_pacejka']"
+            f"Unknown plant type '{ptype}'. Valid choices: ['single_track_drift']"
         )
-    return DynamicBicyclePacejka(params=params)
+    vehicle_id = int(cfg.get("vehicle_id", 2))
+    rtol = float(cfg.get("rtol", 1e-6))
+    atol = float(cfg.get("atol", 1e-8))
+    return SingleTrackDriftPlant(vehicle_id=vehicle_id, rtol=rtol, atol=atol)
 
 
 def build_noise_filter(cfg: dict):

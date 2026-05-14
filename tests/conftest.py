@@ -7,25 +7,19 @@ import yaml
 
 from drivelab.collision.edt_sat import EDTSATCollisionDetector
 from drivelab.envs.base_env import ModularEnv
-from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
+from drivelab.plant.single_track_drift import SingleTrackDriftPlant
 from drivelab.rendering.null_renderer import NullRenderer
 from drivelab.reward.progress import ProgressReward
 from drivelab.sensors.base import SensorSuite
 from drivelab.sensors.lidar import LidarSensor
-from drivelab.types import AgentState, VehicleParams, Waypoints
+from drivelab.types import AgentState, Waypoints
 from drivelab.world.png_yaml_map import PNGYAMLMap
 
 
-@pytest.fixture(name="f1tenth_params")
-def fixture_f1tenth_params() -> VehicleParams:
-    """Return F1Tenth vehicle parameters for testing."""
-    return VehicleParams(
-        m=3.47, iz=0.04475, h_cg=0.074,
-        lf=0.15875, lr=0.17145,
-        b=1.0, c=1.6, d=1.0,
-        max_steer=0.4189, max_accel=9.51, max_decel=8.26,
-        wheel_radius=0.049,
-    )
+@pytest.fixture(name="plant_vehicle2")
+def fixture_plant_vehicle2() -> SingleTrackDriftPlant:
+    """Return a BMW 320i (vehicle_id=2) plant for testing."""
+    return SingleTrackDriftPlant(vehicle_id=2)
 
 
 @pytest.fixture(name="zero_state")
@@ -97,15 +91,15 @@ def fixture_simple_waypoints() -> Waypoints:
 
 
 @pytest.fixture(name="minimal_env")
-def fixture_minimal_env(loaded_map, f1tenth_params) -> ModularEnv:
+def fixture_minimal_env(loaded_map, plant_vehicle2) -> ModularEnv:
     """Return a minimal ModularEnv for integration testing."""
-    plant = DynamicBicyclePacejka(params=f1tenth_params)
     sensors = SensorSuite([LidarSensor(num_beams=10, fov=3.14, max_range=5.0)])
-    collision = EDTSATCollisionDetector(half_l=0.29, half_w=0.155)
+    # BMW 320i: l=4.298 m, w=1.674 m
+    collision = EDTSATCollisionDetector(half_l=2.149, half_w=0.837)
     reward = ProgressReward(scale=1.0)
     renderer = NullRenderer()
     return ModularEnv(
-        plant=plant,
+        plant=plant_vehicle2,
         sensors=sensors,
         world_map=loaded_map,
         reward=reward,

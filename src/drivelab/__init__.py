@@ -7,7 +7,7 @@ Quick start::
 
     world_map = PNGYAMLMap()
     world_map.load("maps/Spa/Spa_map.yaml")
-    env = make_env("f1tenth", map_path="maps/Spa/Spa_map.yaml")
+    env = make_env("vehicle2", map_path="maps/Spa/Spa_map.yaml")
     obs, info = env.reset(seed=42)
 """
 

@@ -1,8 +1,8 @@
 """drivelab MVP demonstration.
 
-Loads an F1Tenth environment from the Austin circuit map (PNG+YAML),
-runs a short episode with a disparity-extender reactive planner, and prints
-per-step telemetry plus an episode summary.
+Loads a vehicle2 (BMW 320i / CommonRoad) environment from the Austin circuit
+map (PNG+YAML), runs a short episode with a disparity-extender reactive
+planner, and prints per-step telemetry plus an episode summary.
 
 Run with:
     .venv/bin/python main.py
@@ -18,11 +18,12 @@ MAP_PATH: str = "maps/Austin/Austin_map.yaml"
 MAX_STEPS: int = 500
 SEED: int = 42
 
-# F1Tenth / LiDAR constants — must match LidarSensor and vehicle_params/f1tenth.yaml
-_LIDAR_FOV: float = 4.7  # rad ≈ 270°; must match LidarSensor(fov=...)
+# LiDAR constants — must match LidarSensor(fov=...)
+_LIDAR_FOV: float = 4.7  # rad ≈ 270°
 _LIDAR_MIN_ANGLE: float = -_LIDAR_FOV / 2.0
-_F110_MAX_STEER: float = 0.4189  # rad; from f1tenth.yaml max_steer
-_F110_WIDTH: float = 0.31  # m; from f110_preset.py (2 * half_w)
+# BMW 320i (CommonRoad vehicle2) constants
+_BMW_MAX_STEER_VEL: float = 0.4  # rad/s; CommonRoad p.steering.v_max
+_BMW_WIDTH: float = 1.674  # m; CommonRoad p.w
 
 # Disparity-extender planner tuning constants
 _FORWARD_CONE_HALF_ANGLE: float = 60.0 * np.pi / 180.0  # rad; wall-check cone half-angle
@@ -103,7 +104,7 @@ class DisparityExtenderPlanner:
     command (ax in m/s²) since both are monotone in forward clearance.
 
     Args:
-        car_width:             Physical car width in metres (default F1Tenth + 0.1 m margin).
+        car_width:             Physical car width in metres (default BMW 320i + 0.1 m margin).
         disparity_threshold:   Minimum range jump (m) to count as a disparity (default 0.3 m).
         min_speed:             Minimum commanded speed when obstacles are present (default 3 m/s).
         max_speed:             Maximum commanded speed at mid-range clearance (default 6 m/s).
@@ -115,7 +116,7 @@ class DisparityExtenderPlanner:
 
     def __init__(
         self,
-        car_width: float = _F110_WIDTH + 0.1,
+        car_width: float = _BMW_WIDTH + 0.1,
         disparity_threshold: float = 0.3,
         min_speed: float = 3.0,
         max_speed: float = 6.0,
@@ -140,7 +141,7 @@ class DisparityExtenderPlanner:
         return int(((angle - _LIDAR_MIN_ANGLE) / _LIDAR_FOV) * (num_beams - 1))
 
     def plan(self, obs: dict) -> np.ndarray:
-        """Return ``[steer (rad), accel (m/s²)]`` from a drivelab observation."""
+        """Return ``[steer_velocity (rad/s), accel (m/s²)]`` from a drivelab observation."""
         lidar_distances = obs["lidar"].astype(np.float64)
         num_beams = len(lidar_distances)
         samples_per_radian = num_beams / _LIDAR_FOV
@@ -181,12 +182,12 @@ class DisparityExtenderPlanner:
                 (speed_dist - self.min_distance) / dist_range
             )
 
-        steer = float(np.clip(target_angle, -_F110_MAX_STEER, _F110_MAX_STEER))
+        steer = float(np.clip(target_angle, -_BMW_MAX_STEER_VEL, _BMW_MAX_STEER_VEL))
 
         # 4. Reduce speed proportionally to turn sharpness, but floor at
         # _ACCEL_FLOOR_MPS2 so the model always has enough speed to generate
         # lateral tyre force.
-        turn_fraction = abs(steer) / _F110_MAX_STEER
+        turn_fraction = abs(steer) / _BMW_MAX_STEER_VEL
         accel = max(accel * (1.0 - 0.8 * turn_fraction), _ACCEL_FLOOR_MPS2)
 
         return np.array([steer, accel], dtype=np.float64)
@@ -204,7 +205,7 @@ def main() -> None:
 
     # --- Build environment ------------------------------------------------
     print(f"\nLoading map : {MAP_PATH}")
-    env = make_env("f1tenth", map_path=MAP_PATH, render_mode="online")
+    env = make_env("vehicle2", map_path=MAP_PATH, render_mode="online")
 
     w_map = env.world_map
     h, w = w_map.occupancy.shape
@@ -214,7 +215,7 @@ def main() -> None:
     )
     print(f"  EDT max    : {w_map.edt.max():.2f} m")
 
-    action_keys = ["target_steer (rad)", "accel (m/s²)"]
+    action_keys = ["steer_velocity (rad/s)", "accel (m/s²)"]
     action_space = env.action_space
     assert isinstance(action_space, gym.spaces.Box)
     print(f"\nAction space : [{', '.join(action_keys)}]")

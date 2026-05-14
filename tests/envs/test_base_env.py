@@ -42,7 +42,7 @@ class TestModularEnvReset:
         obs2, _ = minimal_env.reset(seed=99)
         np.testing.assert_array_equal(obs1["lidar"], obs2["lidar"])
 
-    def test_different_seeds_different_obs(self, minimal_env, loaded_map, f1tenth_params):
+    def test_different_seeds_different_obs(self, minimal_env):
         """Different seeds that pick different start poses must differ."""
         # Two resets with the same env may use the same start pose
         # (only one defined in test map), so we check the state is reproducible
@@ -92,10 +92,9 @@ class TestModularEnvStep:
                 break
         assert truncated or terminated
 
-    def test_invalid_dt_raises(self, loaded_map, f1tenth_params):
+    def test_invalid_dt_raises(self, loaded_map, plant_vehicle2):
         """Constructing with dt <= 0 must raise ValueError."""
         from drivelab.collision.edt_sat import EDTSATCollisionDetector
-        from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
         from drivelab.rendering.null_renderer import NullRenderer
         from drivelab.reward.progress import ProgressReward
         from drivelab.sensors.base import SensorSuite
@@ -103,7 +102,7 @@ class TestModularEnvStep:
 
         with pytest.raises(ValueError, match="dt must be positive"):
             ModularEnv(
-                plant=DynamicBicyclePacejka(params=f1tenth_params),
+                plant=plant_vehicle2,
                 sensors=SensorSuite([LidarSensor(num_beams=5)]),
                 world_map=loaded_map,
                 reward=ProgressReward(),
@@ -143,17 +142,16 @@ class TestModularEnvLifecycle:
             assert not info["collision"]
             assert "lidar" in obs
 
-    def test_invalid_render_mode_raises(self, loaded_map, f1tenth_params):
+    def test_invalid_render_mode_raises(self, loaded_map, plant_vehicle2):
         """Unsupported render_mode must raise ValueError."""
         from drivelab.collision.edt_sat import EDTSATCollisionDetector
-        from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
         from drivelab.reward.progress import ProgressReward
         from drivelab.sensors.base import SensorSuite
         from drivelab.sensors.lidar import LidarSensor
 
         with pytest.raises(ValueError, match="render_mode"):
             ModularEnv(
-                plant=DynamicBicyclePacejka(params=f1tenth_params),
+                plant=plant_vehicle2,
                 sensors=SensorSuite([LidarSensor(num_beams=5)]),
                 world_map=loaded_map,
                 reward=ProgressReward(),

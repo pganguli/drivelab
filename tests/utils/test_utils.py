@@ -7,9 +7,7 @@ import yaml
 
 from drivelab.types import Waypoints
 from drivelab.utils.config import (
-    build_integrator,
     build_plant,
-    load_vehicle_params,
     load_yaml,
 )
 from drivelab.utils.seeding import child_rng, spawn_rngs
@@ -59,42 +57,6 @@ class TestSeeding:
             child_rng(parent, 0)
 
 
-class TestLoadVehicleParams:
-    """Tests for load_vehicle_params."""
-
-    def test_load_f1tenth(self):
-        """load_vehicle_params('f1tenth') must load bundled params."""
-        params = load_vehicle_params("f1tenth")
-        assert params.m == pytest.approx(3.47)
-        assert params.max_steer == pytest.approx(0.4189)
-
-    def test_load_from_file(self, tmp_path):
-        """load_vehicle_params must accept an explicit file path."""
-        cfg = {
-            "m": 5.0, "iz": 0.1, "h_cg": 0.1,
-            "lf": 0.2, "lr": 0.2,
-            "b": 1.0, "c": 1.6, "d": 1.0,
-            "max_steer": 0.4, "max_accel": 5.0, "max_decel": 5.0,
-            "wheel_radius": 0.05,
-        }
-        p = tmp_path / "test_params.yaml"
-        p.write_text(yaml.dump(cfg), encoding="utf-8")
-        params = load_vehicle_params(str(p))
-        assert params.m == pytest.approx(5.0)
-
-    def test_missing_file_raises(self):
-        """Non-existent source must raise FileNotFoundError."""
-        with pytest.raises(FileNotFoundError):
-            load_vehicle_params("nonexistent_platform")
-
-    def test_missing_keys_raises(self, tmp_path):
-        """YAML with missing required keys must raise ValueError."""
-        p = tmp_path / "bad.yaml"
-        p.write_text(yaml.dump({"m": 1.0}), encoding="utf-8")
-        with pytest.raises(ValueError, match="missing required keys"):
-            load_vehicle_params(str(p))
-
-
 class TestLoadYaml:
     """Tests for load_yaml."""
 
@@ -118,41 +80,22 @@ class TestLoadYaml:
             load_yaml(str(p))
 
 
-class TestBuildIntegrator:
-    """Tests for build_integrator."""
-
-    def test_scipy_default(self):
-        """Empty config must return a SciPyIntegrator."""
-        from drivelab.plant.integrator import SciPyIntegrator
-        integ = build_integrator({})
-        assert isinstance(integ, SciPyIntegrator)
-
-    def test_rk4(self):
-        """type='rk4' must return an RK4Integrator."""
-        from drivelab.plant.integrator import RK4Integrator
-        integ = build_integrator({"type": "rk4"})
-        assert isinstance(integ, RK4Integrator)
-
-    def test_unknown_type_raises(self):
-        """Unknown type must raise ValueError."""
-        with pytest.raises(ValueError, match="Unknown integrator type"):
-            build_integrator({"type": "forward_euler"})
-
-    def test_substep_euler(self):
-        """type='substep_euler' must return a SubstepEulerIntegrator."""
-        from drivelab.plant.integrator import SubstepEulerIntegrator
-        integ = build_integrator({"type": "substep_euler", "substeps": 5})
-        assert isinstance(integ, SubstepEulerIntegrator)
-
-
 class TestBuildPlant:
     """Tests for build_plant."""
 
-    def test_default_plant(self):
-        """Default config must return a DynamicBicyclePacejka."""
-        from drivelab.plant.dynamic_bicycle_pacejka import DynamicBicyclePacejka
+    def test_default_plant_is_single_track_drift(self):
+        """Default config must return a SingleTrackDriftPlant (vehicle_id=2)."""
+        from drivelab.plant.single_track_drift import SingleTrackDriftPlant
         plant = build_plant({})
-        assert isinstance(plant, DynamicBicyclePacejka)
+        assert isinstance(plant, SingleTrackDriftPlant)
+        assert plant.vehicle_id == 2
+
+    def test_vehicle_id_override(self):
+        """vehicle_id=1 must produce a Ford Escort plant."""
+        from drivelab.plant.single_track_drift import SingleTrackDriftPlant
+        plant = build_plant({"vehicle_id": 1})
+        assert isinstance(plant, SingleTrackDriftPlant)
+        assert plant.vehicle_id == 1
 
     def test_unknown_plant_raises(self):
         """Unknown plant type must raise ValueError."""

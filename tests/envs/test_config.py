@@ -47,12 +47,11 @@ def fixture_config_with_waypoints(tmp_path):
 
     # --- env config YAML ---
     cfg = {
-        "platform": "f1tenth",
+        "platform": "vehicle2",
         "map": "map.yaml",
         "plant": {
-            "type": "dynamic_bicycle_pacejka",
-            "params": "f1tenth",
-            "integrator": {"type": "rk4"},
+            "type": "single_track_drift",
+            "vehicle_id": 2,
         },
         "sensors": [
             {"type": "lidar", "num_beams": 10, "fov": 3.14, "max_range": 5.0, "noise": []},
@@ -145,9 +144,9 @@ class TestBuildEnvFromConfigWaypoints:
             yaml.dump(map_yaml, fh)
 
         cfg = {
-            "platform": "f1tenth",
+            "platform": "vehicle2",
             "map": "map.yaml",
-            "plant": {"type": "dynamic_bicycle_pacejka", "params": "f1tenth"},
+            "plant": {"type": "single_track_drift", "vehicle_id": 2},
             "sensors": [
                 {"type": "lidar", "num_beams": 5, "fov": 3.14, "max_range": 5.0, "noise": []}
             ],
@@ -173,14 +172,23 @@ class TestBuildEnvFromConfigWaypoints:
         # Confirm lap_count starts at 0
         assert env._lap_count == 0
 
-        # Force a start/finish crossing by placing _last_idx near the end of
-        # the waypoint sequence, then stepping once so nearest() is called
-        # from near the start — triggering the wrap-around condition.
+        # Force a start/finish crossing: put _last_idx near the end of the
+        # waypoint sequence and teleport the car to waypoint 0 so that the
+        # very next nearest() call sees a wrap-around.
         wp = env.waypoint_provider
         n = len(wp.waypoints.col("x"))
         wp._last_idx = n - 1  # — near end of track
 
-        _, _, _, _, info = env.step(env.action_space.sample())
+        # Teleport env._state to waypoint 0's position (the start/finish line).
+        from drivelab.types import AgentState
+        wp0_x = float(wp.waypoints.col("x")[0])
+        wp0_y = float(wp.waypoints.col("y")[0])
+        env._state = AgentState(
+            x=wp0_x, y=wp0_y, theta=0.0,
+            vx=0.0, vy=0.0, yaw_rate=0.0, steer_angle=0.0,
+        )
+
+        _, _, _, _, info = env.step(np.zeros(2))
         env.close()
 
         assert info["lap_count"] == 1

@@ -11,7 +11,7 @@ class TestRegisterPlatform:
     def test_duplicate_registration_raises(self):
         """Registering a name that already exists must raise ValueError."""
         with pytest.raises(ValueError, match="already registered"):
-            @registry.register_platform("f1tenth")
+            @registry.register_platform("vehicle2")
             class _Duplicate:
                 pass
 
@@ -29,10 +29,10 @@ class TestListPlatforms:
     """Tests for list_platforms()."""
 
     def test_returns_sorted_list(self):
-        """list_platforms() must return a sorted list containing 'f1tenth'."""
+        """list_platforms() must return a sorted list containing 'vehicle2'."""
         platforms = registry.list_platforms()
         assert isinstance(platforms, list)
-        assert "f1tenth" in platforms
+        assert "vehicle2" in platforms
         assert platforms == sorted(platforms)
 
 
@@ -47,13 +47,13 @@ class TestMakeEnv:
     def test_missing_map_path_raises(self):
         """Platform-based creation without map_path must raise ValueError."""
         with pytest.raises(ValueError, match="map_path is required"):
-            registry.make_env("f1tenth")
+            registry.make_env("vehicle2")
 
-    def test_make_env_f1tenth_from_map(self, simple_map_path):
-        """make_env('f1tenth', map_path=...) must return a working ModularEnv."""
+    def test_make_env_vehicle2_from_map(self, simple_map_path):
+        """make_env('vehicle2', map_path=...) must return a working ModularEnv."""
         from drivelab.envs.base_env import ModularEnv
 
-        env = registry.make_env("f1tenth", map_path=simple_map_path)
+        env = registry.make_env("vehicle2", map_path=simple_map_path)
         assert isinstance(env, ModularEnv)
         obs, info = env.reset(seed=0)
         assert "lidar" in obs
@@ -76,7 +76,7 @@ class TestMakeEnv:
                        "start_poses": [[1.2, 1.2, 0.0]]}, f)
         cfg = {
             "map": "m.yaml",
-            "plant": {"type": "dynamic_bicycle_pacejka", "params": "f1tenth"},
+            "plant": {"type": "single_track_drift", "vehicle_id": 2},
             "sensors": [{"type": "lidar", "num_beams": 5, "fov": 3.14, "max_range": 5.0, "noise": []}],
             "reward": {"type": "progress"},
             "dt": 0.01, "max_steps": 5,
@@ -105,7 +105,7 @@ class TestMakeEnv:
                        "start_poses": [[1.2, 1.2, 0.0]]}, f)
         cfg = {
             "map": "m.yaml",
-            "plant": {"type": "dynamic_bicycle_pacejka", "params": "f1tenth"},
+            "plant": {"type": "single_track_drift", "vehicle_id": 2},
             "sensors": [{"type": "lidar", "num_beams": 5, "fov": 3.14, "max_range": 5.0, "noise": []}],
             "reward": {"type": "progress"},
             "dt": 0.01, "max_steps": 5,
